@@ -1,0 +1,61 @@
+varnishtest "csp-reporting.vcl: pass the reports, at most 20 a minute per client"
+
+server s1 {
+    # 20 reports of the first client, never cached.
+    loop 20 {
+        rxreq
+        expect req.method == "POST"
+        expect req.url == "/csp-report"
+        expect req.http.x-csp-client == <undef>
+        txresp -status 204
+    }
+    # Another client, with a query string.
+    rxreq
+    expect req.url == "/csp-report?site=a"
+    txresp -status 204
+    # Not a report: the rules of the site apply.
+    rxreq
+    expect req.url == "/csp-reports"
+    txresp -body "page"
+} -start
+
+varnish v1 -vcl+backend {
+    include "/vcl/csp-reporting.vcl";
+
+    sub vcl_recv {
+        call csp_reporting_recv;
+    }
+
+    sub vcl_synth {
+        call csp_reporting_synth;
+    }
+} -start
+
+client c1 {
+    loop 20 {
+        txreq -method POST -url "/csp-report" -hdr "x-client-ip: 192.0.2.1" -body "{}"
+        rxresp
+        expect resp.status == 204
+    }
+    # Over the limit: an empty 204 from Varnish.
+    txreq -method POST -url "/csp-report" -hdr "x-client-ip: 192.0.2.1" -body "{}"
+    rxresp
+    expect resp.status == 204
+    expect resp.bodylen == 0
+    expect resp.http.Content-Type == <undef>
+
+    txreq -method POST -url "/csp-report?site=a" -hdr "x-client-ip: 192.0.2.2" -body "{}"
+    rxresp
+    expect resp.status == 204
+
+    txreq -url "/csp-report"
+    rxresp
+    expect resp.status == 405
+
+    txreq -method POST -url "/csp-reports" -body "{}"
+    rxresp
+    expect resp.status == 200
+} -run
+
+# 21 reports, and the POST to /csp-reports that the builtin VCL passes.
+varnish v1 -expect s_pass == 22

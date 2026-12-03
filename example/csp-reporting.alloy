@@ -1,0 +1,41 @@
+// The counts of plone-csp-reporting in Loki, with Grafana Alloy: add this
+// stage to the loki.process that receives the container logs.  The selector
+// assumes a label service with the name of the Swarm service (from
+// __meta_docker_container_label_com_docker_swarm_service_name), such as
+// mysite_csp-reporting: change it to the labels you have.
+//
+// The directive becomes a label: plone-csp-reporting only logs the names of
+// CSP directives, other for anything else, unknown for an empty one, and
+// unreadable for a body that could not be read.  The blocked origin becomes
+// structured metadata: up to 200 values per interval and container, plus one
+// other per directive, so at most 228 lines.
+
+stage.match {
+	pipeline_name = "csp"
+	selector      = `{service=~".+_csp-reporting"} |= "\"event\":\"csp_violation\""`
+
+	stage.json {
+		expressions = {
+			directive = "",
+			blocked   = "",
+		}
+	}
+
+	stage.labels {
+		values = {
+			directive = "",
+		}
+	}
+
+	stage.structured_metadata {
+		values = {
+			blocked = "",
+		}
+	}
+
+	stage.static_labels {
+		values = {
+			event = "csp_violation",
+		}
+	}
+}

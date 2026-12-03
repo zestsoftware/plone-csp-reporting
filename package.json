@@ -1,0 +1,14 @@
+{
+  "name": "plone-csp-reporting",
+  "private": true,
+  "description": "Counts the Content-Security-Policy reports of browsers and logs them per minute, for Plone sites behind Varnish and Traefik.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}
