@@ -3,7 +3,8 @@
 ## 1.0.1 (unreleased)
 
 
-- Nothing changed yet.
+- README: how the reports serve the monitoring and logging that NIS2 asks
+  for, and what else NIS2 needs.
 
 
 ## 1.0.0 (2026-12-03)

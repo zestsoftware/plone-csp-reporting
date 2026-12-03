@@ -23,6 +23,9 @@ report for every violation to the address in the policy.  plone-csp-reporting
 receives those reports and turns them into numbers you can graph and alert
 on.
 
+- ✅ **NIS2.**  Adds the monitoring and logging of what the browsers of your
+  visitors load, which NIS2 asks for and server logs do not show: see
+  [NIS2](#nis2).
 - ✅ **Counts, no flood.**  One wrong directive gives a report on every page
   view.  Instead of a log line per report, the reports are counted per
   directive and blocked origin, and logged as one JSON line per kind each
@@ -37,6 +40,39 @@ on.
 - ✅ **Classic UI and Volto.**  A container of its own, behind Traefik: no
   add-on to install, nothing in Plone or Volto to keep up to date.
 - ✅ **Small.**  Node and nothing else: no dependencies.
+
+
+## NIS2
+
+NIS2 ([Directive (EU) 2022/2555](https://eur-lex.europa.eu/eli/dir/2022/2555/oj))
+asks essential and important entities to detect and handle incidents
+(Article 21(2)(b)), to manage the security of their suppliers
+(Article 21(2)(d)), and to give an early warning of a significant incident
+within 24 hours (Article 23).  For the entities in
+[Implementing Regulation (EU) 2024/2690](https://eur-lex.europa.eu/eli/reg_impl/2024/2690/oj),
+point 3.2 of its annex makes this concrete: monitor and log the activity on
+network and information systems, to detect events that could be incidents.
+
+For a public Plone site, plone-csp-reporting adds that logging for the part
+that runs in the browser:
+
+- **Detection.**  A script, frame, connection or form target from an origin
+  the site does not use shows up as a report: a compromised third-party
+  script, injected code, a changed embed.  In `Report-Only` you see it; once
+  the policy is enforced, the browser blocks it too.
+- **Suppliers.**  The counts per blocked origin list the third parties the
+  pages actually load, so a new or changed supplier does not go unnoticed.
+- **In time.**  One log line per kind each minute, in Loki with an alert
+  (see [The logs](#4-the-logs)): a new origin or a rise shows within
+  minutes, well inside the 24 hours.
+- **No personal data.**  The lines hold origins and page paths only, so the
+  logs you keep for NIS2 add no personal data under the GDPR.
+
+It is one of the measures, not all of them.  NIS2 also asks for logs of
+access, changes, servers and network, for a retention period (set it in
+Loki), and for procedures to act on an alert.  The counts tell you that
+something happens and where, not which visitor saw it: to analyse an
+incident, use the access logs of Traefik or Varnish as well.
 
 ## How it works
 
